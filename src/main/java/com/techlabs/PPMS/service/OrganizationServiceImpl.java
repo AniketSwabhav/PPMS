@@ -33,6 +33,7 @@ public class OrganizationServiceImpl implements OrganizationService{
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
     private final OrganizationMapper organizationMapper;
+    private final FileStorageService fileStorageService;
 
     @Override
     @Transactional
@@ -47,6 +48,8 @@ public class OrganizationServiceImpl implements OrganizationService{
                                 "user not found"
                         ));
 
+        // Verification document must be a URL returned by /api/v1/files/upload for this admin
+        fileStorageService.validateDocUrl(requestDto.getVerificationDocUrl(), email);
 
         if (userRepository.existsByEmail(requestDto.getEmail())) {
             throw new ResponseStatusException(
@@ -179,6 +182,11 @@ public class OrganizationServiceImpl implements OrganizationService{
                         "Admin user not found"
                 ));
 
+        // Only check the document URL when it is being changed
+        String newDocUrl = requestDto.getVerificationDocUrl();
+        if (newDocUrl != null && !newDocUrl.equals(organization.getVerificationDocUrl())) {
+            fileStorageService.validateDocUrl(newDocUrl, adminEmail);
+        }
 
         organizationMapper.updateOrganization(requestDto, organization);
 

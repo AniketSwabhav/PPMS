@@ -30,6 +30,7 @@ public class BankAccountRequestServiceImpl implements BankAccountRequestService 
     private final BankAccountRequestMapper bankAccountRequestMapper;
     private final BankAccountRequestRepository bankAccountRequestRepository;
     private final UserRepository userRepository;
+    private final FileStorageService fileStorageService;
 
     @Override
     @Transactional
@@ -41,6 +42,9 @@ public class BankAccountRequestServiceImpl implements BankAccountRequestService 
                 .orElseThrow(() ->
                         new RuntimeException("Employee profile not found")
                 );
+
+        // Proof document must be a URL returned by /api/v1/files/upload for this employee
+        fileStorageService.validateDocUrl(requestDto.getProofDocUrl(), employeeEmail);
 
         BankAccountRequest bankAccountRequest = bankAccountRequestMapper.toEntity(requestDto);
 

@@ -16,6 +16,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.UUID;
@@ -27,6 +28,7 @@ public class ConcernServiceImpl implements ConcernService{
     private final ConcernRepository concernRepository;
     private final EmployeeRepository employeeRepository;
     private final ConcernMapper concernMapper;
+    private final FileStorageService fileStorageService;
 
     @Override
     @Transactional
@@ -39,8 +41,17 @@ public class ConcernServiceImpl implements ConcernService{
                         "Employee not found"
                 ));
 
-        // 2. Create concern from request DTO
+        // 2. Attachment is optional - if sent, it must come from /api/v1/files/upload
+        if (StringUtils.hasText(requestDto.getAttachmentUrl())) {
+            fileStorageService.validateDocUrl(requestDto.getAttachmentUrl(), employeeEmail);
+        }
+
+        // Create concern from request DTO
         Concern concern = concernMapper.toEntity(requestDto);
+
+        if (!StringUtils.hasText(concern.getAttachmentUrl())) {
+            concern.setAttachmentUrl(null);
+        }
 
         // 3. Set employee and organization from authenticated employee
         concern.setEmployee(employee);
