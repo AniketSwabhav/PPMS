@@ -6,11 +6,15 @@ import com.techlabs.PPMS.dto.OrganizationConcernRespondRequestDto;
 import com.techlabs.PPMS.dto.OrganizationConcernResponseDto;
 import com.techlabs.PPMS.entity.Concern;
 import com.techlabs.PPMS.entity.Employee;
+import com.techlabs.PPMS.entity.Organization;
 import com.techlabs.PPMS.enums.ConcernStatus;
+import com.techlabs.PPMS.event.ConcernRaisedEvent;
+import com.techlabs.PPMS.event.ConcernRespondedEvent;
 import com.techlabs.PPMS.mapper.ConcernMapper;
 import com.techlabs.PPMS.repository.ConcernRepository;
 import com.techlabs.PPMS.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -29,6 +33,7 @@ public class ConcernServiceImpl implements ConcernService{
     private final EmployeeRepository employeeRepository;
     private final ConcernMapper concernMapper;
     private final FileStorageService fileStorageService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional
@@ -63,7 +68,24 @@ public class ConcernServiceImpl implements ConcernService{
         // 5. Save concern
         Concern savedConcern = concernRepository.save(concern);
 
-        // 6. Return response DTO
+        // 6. Notify the organization by email (sent only after the transaction commits).
+        //    Sent from the system account, with Reply-To set to the employee.
+        Organization organization = employee.getOrganization();
+
+        eventPublisher.publishEvent(new ConcernRaisedEvent(
+                savedConcern.getConcernId(),
+                savedConcern.getSubject(),
+                savedConcern.getDescription(),
+                savedConcern.getAttachmentUrl(),
+                employee.getFullName(),
+                employee.getEmployeeCode(),
+                employee.getDesignation(),
+                employee.getUser().getEmail(),
+                organization.getName(),
+                organization.getUser().getEmail()
+        ));
+
+        // 7. Return response DTO
         return concernMapper.toResponseDto(savedConcern);
     }
 
@@ -148,7 +170,23 @@ public class ConcernServiceImpl implements ConcernService{
         // 6. Save updated concern
         Concern updatedConcern = concernRepository.save(concern);
 
-        // 7. Return response DTO
+        // 7. Notify the employee by email (sent only after the transaction commits).
+        //    Sent from the system account, with Reply-To set to the organization.
+        Employee employee = updatedConcern.getEmployee();
+        Organization organization = updatedConcern.getOrganization();
+
+        eventPublisher.publishEvent(new ConcernRespondedEvent(
+                updatedConcern.getConcernId(),
+                updatedConcern.getSubject(),
+                updatedConcern.getStatus(),
+                updatedConcern.getOrgResponse(),
+                employee.getFullName(),
+                employee.getUser().getEmail(),
+                organization.getName(),
+                organization.getUser().getEmail()
+        ));
+
+        // 8. Return response DTO
         return concernMapper.toOrganizationResponseDto(updatedConcern);
     }
 }

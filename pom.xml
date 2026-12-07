@@ -103,6 +103,12 @@
 			<version>2.7.0</version>
 		</dependency>
 
+		<!-- Email alerts (SMTP) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
+
 		<!-- Cloudinary (file uploads) -->
 		<dependency>
 			<groupId>com.cloudinary</groupId>

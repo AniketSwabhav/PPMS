@@ -3,11 +3,13 @@ package com.techlabs.PPMS.service;
 import com.techlabs.PPMS.dto.*;
 import com.techlabs.PPMS.entity.*;
 import com.techlabs.PPMS.enums.PayrollBatchStatus;
+import com.techlabs.PPMS.event.PayrollBatchStatusChangedEvent;
 import com.techlabs.PPMS.mapper.AdminPayrollBatchMapper;
 import com.techlabs.PPMS.mapper.PayrollBatchMapper;
 import com.techlabs.PPMS.mapper.SalarySlipMapper;
 import com.techlabs.PPMS.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -37,6 +39,7 @@ public class PayrollBatchServiceImpl implements PayrollBatchService {
     private final AdminPayrollBatchMapper adminPayrollBatchMapper;
     private final SalarySlipMapper salarySlipMapper;
     private final UserRepository userRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     public PayrollBatchResponseDto createPayrollBatch(PayrollBatchRequestDto requestDto, String organizationEmail) {
@@ -282,6 +285,20 @@ public class PayrollBatchServiceImpl implements PayrollBatchService {
 
         // 7. Save changes
         payrollBatchRepository.save(payrollBatch);
+
+        // 8. Notify the organization by email (sent only after the transaction commits)
+        Organization organization = payrollBatch.getOrganization();
+
+        eventPublisher.publishEvent(new PayrollBatchStatusChangedEvent(
+                payrollBatch.getBatchId(),
+                organization.getName(),
+                organization.getUser().getEmail(),
+                payrollBatch.getPayMonth(),
+                payrollBatch.getPayYear(),
+                payrollBatch.getTotalAmount(),
+                payrollBatch.getStatus(),
+                payrollBatch.getRejectionReason()
+        ));
     }
 
 
