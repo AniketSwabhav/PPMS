@@ -1,0 +1,16 @@
+**
+
+!pom.xml
+!src/
+!src/main/
+!src/main/**
+
+src/main/resources/application-dev.properties
+
+**/*.env
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.jks

@@ -1,0 +1,6 @@
+**
+!target/
+!target/PPMS-0.0.1-SNAPSHOT.jar
+!Dockerfile
+!.dockerignore
+ppms-docker.env

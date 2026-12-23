@@ -1,0 +1,50 @@
+name: ppms-compose
+
+services:
+  mysql:
+    image: mysql:8.0
+    env_file:
+      - path: ./mysql-docker.env
+        format: raw
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - ppms-network
+    restart: unless-stopped
+    healthcheck:
+      test: >-
+        MYSQL_PWD="$${MYSQL_PASSWORD}"
+        mysql -h 127.0.0.1
+        -u "$${MYSQL_USER}"
+        "$${MYSQL_DATABASE}"
+        -e "SELECT 1"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  backend:
+    image: ppms:2.0
+    env_file:
+      - path: ./ppms-network.env
+        format: raw
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/ppms
+      DDL_AUTO: validate
+    ports:
+      - "127.0.0.1:18086:8085"
+    networks:
+      - ppms-network
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  ppms-network:
+    driver: bridge
+
+volumes:
+  mysql-data:
+    external: true
+    name: ppms-mysql-learning-data

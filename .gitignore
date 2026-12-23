@@ -35,3 +35,25 @@ build/
 ### Environment configs with real secrets ###
 src/main/resources/application-dev.properties
 src/main/resources/application-test.properties
+
+
+mysql-docker.env
+ppms-docker.env
+ppms-network.env
+
+
+# Environment files and credentials
+.env
+.env.*
+*.env
+*.pem
+*.key
+
+# Allow sanitized example files
+!*.env.example
+!.env.example
+
+# Local development configuration
+application-dev.properties
+application-dev.yml
+application-dev.yaml

@@ -1,0 +1,26 @@
+# Stage 1: Build the application
+FROM maven:3.9-eclipse-temurin-17 AS builder
+
+WORKDIR /app
+
+COPY pom.xml .
+
+RUN mvn -B dependency:go-offline
+
+COPY src/main ./src/main
+
+RUN mvn -B clean package -Dmaven.test.skip=true
+
+
+# Stage 2: Run the application
+FROM eclipse-temurin:17-jre AS runtime
+
+WORKDIR /app
+
+COPY --from=builder /app/target/PPMS-0.0.1-SNAPSHOT.jar app.jar
+
+EXPOSE 8085
+
+USER 10001:10001
+
+ENTRYPOINT ["java", "-Xms128m", "-Xmx256m", "-jar", "app.jar"]
